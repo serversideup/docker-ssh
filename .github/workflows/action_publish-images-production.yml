@@ -4,8 +4,6 @@ on:
   workflow_dispatch:
   release:
     types: [released]
-  schedule:
-    - cron: '25 6 * * 1'
 
 jobs:
   get-latest-release:

@@ -17,7 +17,7 @@ on:
         type: boolean
         default: false
         description: >-
-          When true, the job fails if fixable Critical or High vulnerabilities are found
+          When true, the job fails if fixable vulnerabilities of any severity are found
           (use as a publish gate). When false, findings are reported only via the
           has_vulnerabilities output (use to trigger a downstream rebuild).
       upload-alerts:
@@ -26,7 +26,7 @@ on:
         description: 'Replace the code scanning alerts with the fixable findings of this scan.'
     outputs:
       has_vulnerabilities:
-        description: 'true when one or more fixable Critical or High vulnerabilities were found'
+        description: 'true when one or more fixable vulnerabilities of any severity were found'
         value: ${{ jobs.scan.outputs.has_vulnerabilities }}
 
 permissions: {}
@@ -95,8 +95,9 @@ jobs:
               "| \(count("Critical")) | \(count("High")) | \(count("Medium")) | \([$v[] | select(.fix.state == "fixed")] | length) |"' raw/scan.json
           } >> "$GITHUB_STEP_SUMMARY"
 
-          FIXABLE=$(jq -r '.matches[]
-            | select(.vulnerability.fix.state == "fixed" and (.vulnerability.severity == "Critical" or .vulnerability.severity == "High"))
+          FIXABLE=$(jq -r '[.matches[] | select(.vulnerability.fix.state == "fixed")]
+            | sort_by(.vulnerability.severity | {Critical: 0, High: 1, Medium: 2, Low: 3}[.] // 4)
+            | .[]
             | "- \(.vulnerability.id) (\(.vulnerability.severity)) in \(.artifact.name) \(.artifact.version) → fixed in \(.vulnerability.fix.versions | join(", "))"' raw/scan.json)
 
           # Every scan writes a SARIF file, even with no findings, so a clean scan closes the alerts.
@@ -113,19 +114,19 @@ jobs:
           if [ -n "$FIXABLE" ]; then
             {
               echo ""
-              echo "### Fixable Critical and High vulnerabilities"
+              echo "### Fixable vulnerabilities"
               echo "$FIXABLE"
             } >> "$GITHUB_STEP_SUMMARY"
             echo "has_vulnerabilities=true" >> "$GITHUB_OUTPUT"
             echo "$FIXABLE"
 
             if [ "$FAIL_ON_VULNERABILITIES" = "true" ]; then
-              echo "::error title=Vulnerabilities found::${IMAGE_REF} has fixable Critical or High vulnerabilities"
+              echo "::error title=Vulnerabilities found::${IMAGE_REF} has fixable vulnerabilities"
               exit 1
             fi
           else
             echo "has_vulnerabilities=false" >> "$GITHUB_OUTPUT"
-            echo "No fixable Critical or High vulnerabilities in ${IMAGE_REF}"
+            echo "No fixable vulnerabilities in ${IMAGE_REF}"
           fi
 
       - name: Upload the findings

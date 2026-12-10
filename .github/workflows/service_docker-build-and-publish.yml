@@ -11,6 +11,10 @@ on:
         type: string
         default: ${{ github.ref }}
         description: 'The git ref to checkout (branch, tag, or commit SHA)'
+      version:
+        type: string
+        default: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        description: 'The release version to tag the image with (e.g. v3.4.1). Defaults to the tag that triggered the run.'
 
 jobs:
 
@@ -57,17 +61,13 @@ jobs:
           fi
 
       - name: "📦 Assemble the Docker Tags"
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
-          if [ "${{ github.ref_type }}" == "tag" ]; then
-            bash build.sh \
-              --release-type ${{ inputs.release_type }} \
-              --version ${{ github.ref_name }} \
-              --print-tags-only
-          else
-            bash build.sh \
-              --release-type ${{ inputs.release_type }} \
-              --print-tags-only
-          fi
+          bash build.sh \
+            --release-type ${{ inputs.release_type }} \
+            ${VERSION:+--version "$VERSION"} \
+            --print-tags-only
 
       - name: Build and push
         uses: docker/build-push-action@v7

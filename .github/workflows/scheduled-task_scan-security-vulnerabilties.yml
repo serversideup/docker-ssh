@@ -46,8 +46,9 @@ jobs:
     uses: ./.github/workflows/service_docker-build-and-publish.yml
     secrets: inherit
     with:
-      release_type: 'latest'
+      release_type: 'security'
       ref: ${{ needs.get-latest-release.outputs.release_tag }}
+      version: ${{ needs.get-latest-release.outputs.release_tag }}
 
   # Rescans the rebuilt image so the alerts the rebuild fixed are closed.
   scan-rebuilt-image:
