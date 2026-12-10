@@ -33,7 +33,7 @@ permissions: {}
 
 env:
   # renovate: datasource=docker depName=anchore/grype
-  GRYPE_VERSION: v0.121.0@sha256:621d56d1d68106b787022c81546f7e0a36202a25d1239f0c20195fab8c16f7ea
+  GRYPE_VERSION: v0.122.1@sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c
   SCAN_PLATFORM: linux/amd64
 
 jobs:
@@ -161,7 +161,7 @@ jobs:
           name: ${{ needs.scan.outputs.sarif-artifact }}
 
       - name: Update the code scanning alerts
-        uses: github/codeql-action/upload-sarif@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: grype.sarif
           category: grype/latest
